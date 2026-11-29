@@ -52,6 +52,8 @@ const tests = [
         check(cards.length === 2 && cards[0].name === `Sol Ring` && cards[1].name === `Forest`, `Wrong deck group or order.`);
         check(cards[0].quantity === 2 && cards[0].imageUrl === `sol.jpg`, `Missing card information.`);
         check(totalCards === 7, `Wrong total card count.`);
+        check(cards[0] instanceof DeckEntry && cards[1] instanceof DeckEntry && cards[0] !== cards[1], `Expected two separate deck entries.`);
+        check(cards[0].getLabel() === `Sol Ring (2x)` && cards[1].getLabel() === `Forest (4x)`, `The labels should use each entry's own name and quantity.`);
     }],
     [`Skips empty sections and blank editor rows`, () => {
         const {commanders, cards, totalCards} = deckLoader.parseDeckEntries({

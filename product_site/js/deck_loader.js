@@ -6,7 +6,26 @@ Date: November 15, 2026
 Description: Load Scryfall decks and render them in the preview.
 Assignment 10 AI-assisted: Codex helped separate deck loading from page startup and write unit tests.
 Detailed AI documentation: ../documentation/richards_modularization.md#ai-assistance
+
+Assignment 12 AI-assisted: Codex modeled imported cards as DeckEntry instances and tested the preview.
+Detailed AI documentation: ../documentation/richards_objects.md#ai-assistance
 */
+
+//#region Deck Entry
+
+class DeckEntry {
+    constructor(name, quantity, imageUrl) {
+        this.name = name;
+        this.quantity = quantity;
+        this.imageUrl = imageUrl;
+    }
+
+    getLabel() {
+        return `${this.name} (${this.quantity}x)`;
+    }
+}
+
+//#endregion
 
 /*
 Use an example deck to determine the relevant JSON fields:
@@ -56,14 +75,18 @@ const deckLoader = {
         let totalCards = 0;
         for (const [section, sectionEntries] of Object.entries(entries)) {
             let sectionCards;
-            if (section === `sideboard` || section === `maybeboard`)
+            if (section === `sideboard` || section === `maybeboard`) {
                 continue;
-            else if (sectionEntries.length === 0)
+            }
+            else if (sectionEntries.length === 0) {
                 continue;
-            else if (section === `commanders`)
+            }
+            else if (section === `commanders`) {
                 sectionCards = commanders;
-            else
+            }
+            else {
                 sectionCards = cards;
+            }
 
             for (const entry of sectionEntries) {
                 if (!entry.card_digest) {
@@ -74,13 +97,9 @@ const deckLoader = {
                     throw new Error(`Scryfall could not identify a card. Correct the deck and try again.`);
                 }
 
-                const quantity = entry.count;
-                totalCards += quantity;
-                sectionCards.push({
-                    name: entry.card_digest.name,
-                    quantity,
-                    imageUrl: entry.card_digest.image_uris.front,
-                });
+                const card = new DeckEntry(entry.card_digest.name, entry.count, entry.card_digest.image_uris.front);
+                totalCards += card.quantity;
+                sectionCards.push(card);
             }
         }
 
@@ -98,15 +117,14 @@ const deckLoader = {
         ];
         //Both grids use the same tile layout. for...of keeps cards in export order without tracking indexes.
         for (const [group, fragment] of groups) {
-            for (const {name, quantity, imageUrl} of group) {
+            for (const card of group) {
                 const cardArticle = deckLoader.createElement(`article`);
                 const nameP = deckLoader.createElement(`p`);
                 nameP.className = `card_name`;
-                nameP.dataset.cardName = name;
-                nameP.dataset.quantity = quantity;
+                nameP.dataset.label = card.getLabel();
                 const cardImage = deckLoader.createElement(`img`);
-                cardImage.src = imageUrl;
-                cardImage.alt = name;
+                cardImage.src = card.imageUrl;
+                cardImage.alt = card.name;
                 cardImage.style.width = `100%`;
                 cardImage.style.aspectRatio = `5 / 7`;
                 cardImage.style.objectFit = `contain`;
@@ -136,8 +154,7 @@ const deckLoader = {
             //Update labels after both grids are mounted so the NodeList includes commanders.
             while (labelIndex < cardLabels.length) {
                 const label = cardLabels[labelIndex];
-                const {cardName, quantity} = label.dataset;
-                label.textContent = `${cardName} (${quantity}x)`;
+                label.textContent = label.dataset.label;
                 labelIndex++;
             }
         }
